@@ -10,7 +10,7 @@ lang: zh-CN
 ---
 教材参考：
 - Statistical Physics of Particles  ——Kardar
-- （参考）热力学和统计物理学 ——林宗涵
+- 热力学和统计物理学 ——林宗涵
 - 热力学和统计物理学——汪志诚
 - （参考）热力学与统计物理 ——刘川
 
@@ -78,3 +78,5 @@ $$
 $$
 \mathrm{d}U = C_{V}\mathrm{d}T + \left( \frac{ \partial U }{ \partial V }  \right)_{T}\mathrm{d}V; \quad \mathrm{d}U = C_{P}\mathrm{d}T + \left( \frac{ \partial U }{ \partial P }  \right)_{P}\mathrm{d}P
 $$
+
+
