@@ -258,4 +258,28 @@ $$
 $$
 S = k\left( \ln \Xi - \beta \frac{ \partial \ln \Xi }{ \partial \beta }  - \alpha \frac{ \partial \ln \Xi }{ \partial \alpha }  \right)
 $$
+也可以写出粒子数的涨落：
+$$
+\frac{\langle (N - \bar{N})^{2} \rangle }{N^{2}} = -\frac{\frac{ \partial \bar{N} }{ \partial \alpha }}{N^{2}} ; \quad \alpha = -\frac{\mu}{kT}
+$$
+可以化简：
+$$
+ -\frac{\frac{ \partial \bar{N} }{ \partial \alpha }}{N^{2}} = \frac{kT}{N^{2}} \frac{ \partial \bar{N} }{ \partial \mu } 
+$$
+利用自由能的表达式：
+$$
+\mathrm{d}G = -S\mathrm{d}T + V\mathrm{d}p + \mu \mathrm{d}N = \mathrm{d}(\bar{N}\mu) = -(\bar{N}s)\mathrm{d}T + (\bar{N}v)\mathrm{d}p + \mu \mathrm{d}N
+$$
+可以看出来：
+$$
+\mathrm{d}\mu = v\mathrm{d}p - s \mathrm{d}T
+$$
+也就是：
+$$
+\frac{ \partial \mu }{ \partial v } = v\frac{ \partial p }{ \partial v } = \frac{ \partial \mu }{ \partial \frac{V}{N} } = -\frac{N^{2}}{V}\frac{ \partial \mu }{ \partial N } 
+$$
+最后得到粒子数的涨落表达式：
+$$
+\frac{\langle (N - \bar{N})^{2} \rangle }{N^{2}}  = -\frac{kT}{V} \frac{1}{v}\frac{ \partial v }{ \partial p } = \frac{kT}{V}\kappa_{T}
+$$
 我们可以看出这里的所有热力学公式都是和热力学自洽的，这些都来自于我们在微正则系统中作出的假设——**等概率原理**，正则系统和巨正则系统都是微正则系统的推广和应用。

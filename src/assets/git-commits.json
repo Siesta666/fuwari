@@ -1,4 +1,17 @@
 {
+	"2026-12-05": {
+		"count": 2,
+		"messages": [
+			"Merge branch 'main' of github.com:Siesta666/fuwari",
+			"feat: 在 Commit History 中添加文章总字数与文章数量统计"
+		]
+	},
+	"2026-12-04": {
+		"count": 1,
+		"messages": [
+			"update: 更新统计力学笔记"
+		]
+	},
 	"2026-12-03": {
 		"count": 1,
 		"messages": [
