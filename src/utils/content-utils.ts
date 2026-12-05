@@ -1,4 +1,4 @@
-import { type CollectionEntry, getCollection } from "astro:content";
+import { type CollectionEntry, getCollection, render } from "astro:content";
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
 import { getCategoryUrl } from "@utils/url-utils.ts";
@@ -122,4 +122,29 @@ export async function getCategoryList(): Promise<Category[]> {
 		});
 	}
 	return ret;
+}
+
+export interface BlogStats {
+	totalPosts: number;
+	totalWords: number;
+}
+
+export async function getBlogStats(): Promise<BlogStats> {
+	const allBlogPosts = await getCollection("posts", ({ data }) => {
+		return import.meta.env.PROD ? data.draft !== true : true;
+	});
+
+	const renderedPosts = await Promise.all(
+		allBlogPosts.map((post) => render(post)),
+	);
+	const totalWords = renderedPosts.reduce(
+		(sum, { remarkPluginFrontmatter }) =>
+			sum + (Number(remarkPluginFrontmatter.words) || 0),
+		0,
+	);
+
+	return {
+		totalPosts: allBlogPosts.length,
+		totalWords,
+	};
 }
