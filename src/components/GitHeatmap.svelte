@@ -9,6 +9,8 @@ export interface CommitDayInfo {
 export let commitsByDate: Record<string, CommitDayInfo> = {};
 export let totalCommits = 0;
 export let availableYears: string[] = [];
+export let totalWords = 0;
+export let totalPosts = 0;
 
 interface DayCell {
 	dateStr: string;
@@ -294,7 +296,7 @@ async function handleFilterChange(filter: string) {
 	</div>
 
 	<!-- Stats Pills -->
-	<div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+	<div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-6">
 		<div class="p-3 rounded-xl bg-black/5 dark:bg-white/5 border border-black/5 dark:border-white/5">
 			<div class="text-xs text-black/50 dark:text-white/50">区间修改次数</div>
 			<div class="text-lg font-bold text-[var(--primary)] mt-0.5">
@@ -317,6 +319,18 @@ async function handleFilterChange(filter: string) {
 			<div class="text-xs text-black/50 dark:text-white/50">博主累计提交</div>
 			<div class="text-lg font-bold text-black/80 dark:text-white/80 mt-0.5">
 				{totalCommits} <span class="text-xs font-normal text-black/50 dark:text-white/50">次</span>
+			</div>
+		</div>
+		<div class="p-3 rounded-xl bg-black/5 dark:bg-white/5 border border-black/5 dark:border-white/5">
+			<div class="text-xs text-black/50 dark:text-white/50">文章总字数</div>
+			<div class="text-lg font-bold text-black/80 dark:text-white/80 mt-0.5">
+				{totalWords.toLocaleString("en-US")} <span class="text-xs font-normal text-black/50 dark:text-white/50">字</span>
+			</div>
+		</div>
+		<div class="p-3 rounded-xl bg-black/5 dark:bg-white/5 border border-black/5 dark:border-white/5">
+			<div class="text-xs text-black/50 dark:text-white/50">文章总数量</div>
+			<div class="text-lg font-bold text-black/80 dark:text-white/80 mt-0.5">
+				{totalPosts} <span class="text-xs font-normal text-black/50 dark:text-white/50">篇</span>
 			</div>
 		</div>
 	</div>
