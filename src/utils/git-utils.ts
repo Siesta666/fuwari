@@ -44,6 +44,15 @@ const CACHE_FILE_PATH = path.join(
 	"git-commits.json",
 );
 
+const POST_LAST_MODIFIED_CACHE_PATH = path.join(
+	process.cwd(),
+	"src",
+	"assets",
+	"post-last-modified.json",
+);
+
+const POSTS_DIR_PREFIX = "src/content/posts/";
+
 const DEFAULT_GITHUB_REPO = "Siesta666/fuwari";
 const BLOG_TIMEZONE = "Asia/Shanghai";
 
@@ -492,4 +501,189 @@ export async function getGitCommitHistory(): Promise<GitCommitStats> {
 		activeDays,
 		years,
 	};
+}
+
+export type PostLastModifiedMap = Record<string, string>;
+
+let cachedPostLastModifiedMap: PostLastModifiedMap | null = null;
+
+function readPostLastModifiedCache(): PostLastModifiedMap {
+	if (!fs.existsSync(POST_LAST_MODIFIED_CACHE_PATH)) {
+		return {};
+	}
+	try {
+		const raw = fs.readFileSync(POST_LAST_MODIFIED_CACHE_PATH, "utf8");
+		const parsed = JSON.parse(raw);
+		return parsed && typeof parsed === "object" ? parsed : {};
+	} catch {
+		return {};
+	}
+}
+
+function writePostLastModifiedCache(map: PostLastModifiedMap): void {
+	try {
+		const cacheDir = path.dirname(POST_LAST_MODIFIED_CACHE_PATH);
+		if (!fs.existsSync(cacheDir)) {
+			fs.mkdirSync(cacheDir, { recursive: true });
+		}
+		const sortedEntries = Object.keys(map)
+			.sort((a, b) => a.localeCompare(b))
+			.reduce<PostLastModifiedMap>((acc, key) => {
+				acc[key] = map[key];
+				return acc;
+			}, {});
+		const serialized = `${JSON.stringify(sortedEntries, null, "\t")}\n`;
+		if (fs.existsSync(POST_LAST_MODIFIED_CACHE_PATH)) {
+			const existing = fs.readFileSync(POST_LAST_MODIFIED_CACHE_PATH, "utf8");
+			if (existing === serialized) {
+				return;
+			}
+		}
+		fs.writeFileSync(POST_LAST_MODIFIED_CACHE_PATH, serialized, "utf8");
+	} catch {
+		// 忽略写入缓存失败
+	}
+}
+
+function parsePostsGitLog(): PostLastModifiedMap {
+	const result: PostLastModifiedMap = {};
+	const raw = execSync(
+		'git -c core.quotepath=false log --format="__COMMIT__%aI" --name-only -- src/content/posts',
+		{
+			encoding: "utf8",
+			stdio: ["pipe", "pipe", "ignore"],
+			maxBuffer: 20 * 1024 * 1024,
+		},
+	);
+
+	let currentDate = "";
+	const lines = raw.split(/\r?\n/);
+	for (const rawLine of lines) {
+		const line = rawLine.trim();
+		if (!line) continue;
+
+		if (line.startsWith("__COMMIT__")) {
+			currentDate = line.slice("__COMMIT__".length).trim();
+			continue;
+		}
+
+		if (!currentDate) continue;
+
+		const normalized = line.replace(/\\/g, "/");
+		if (!normalized.startsWith(POSTS_DIR_PREFIX)) continue;
+		if (!/\.(md|mdx)$/i.test(normalized)) continue;
+
+		const relPath = normalized.slice(POSTS_DIR_PREFIX.length);
+		if (!result[relPath]) {
+			const fullPath = path.join(process.cwd(), normalized);
+			if (fs.existsSync(fullPath)) {
+				result[relPath] = currentDate;
+			}
+		}
+	}
+
+	return result;
+}
+
+function getDirtyPostMtimes(): PostLastModifiedMap {
+	const result: PostLastModifiedMap = {};
+	try {
+		const raw = execSync(
+			"git -c core.quotepath=false status --porcelain -- src/content/posts",
+			{
+				encoding: "utf8",
+				stdio: ["pipe", "pipe", "ignore"],
+			},
+		);
+
+		const lines = raw.split(/\r?\n/).filter(Boolean);
+		for (const line of lines) {
+			if (line.length < 4) continue;
+			const status = line.slice(0, 2);
+			if (status.includes("D")) continue;
+
+			let filePath = line.slice(3).trim();
+			if (filePath.includes(" -> ")) {
+				filePath = filePath.split(" -> ").pop()?.trim() || "";
+			}
+			if (filePath.startsWith('"') && filePath.endsWith('"')) {
+				filePath = filePath.slice(1, -1);
+			}
+
+			const normalized = filePath.replace(/\\/g, "/");
+			if (!normalized.startsWith(POSTS_DIR_PREFIX)) continue;
+			if (!/\.(md|mdx)$/i.test(normalized)) continue;
+
+			const fullPath = path.join(process.cwd(), normalized);
+			if (fs.existsSync(fullPath)) {
+				const relPath = normalized.slice(POSTS_DIR_PREFIX.length);
+				result[relPath] = fs.statSync(fullPath).mtime.toISOString();
+			}
+		}
+	} catch {
+		// 忽略无 git 或 status 异常
+	}
+	return result;
+}
+
+function isLaterTimestamp(candidate: string, existing?: string): boolean {
+	if (!existing) return true;
+	const t1 = new Date(candidate).getTime();
+	const t2 = new Date(existing).getTime();
+	if (Number.isNaN(t1)) return false;
+	if (Number.isNaN(t2)) return true;
+	return t1 > t2;
+}
+
+export function getPostsLastModifiedMap(): PostLastModifiedMap {
+	if (import.meta.env.PROD && cachedPostLastModifiedMap) {
+		return cachedPostLastModifiedMap;
+	}
+
+	let committedMap: PostLastModifiedMap = {};
+	let isShallow = false;
+
+	try {
+		isShallow = isShallowRepository();
+		if (isShallow) {
+			const unshallowed = tryUnshallowRepository();
+			if (unshallowed) {
+				isShallow = false;
+			}
+		}
+
+		committedMap = parsePostsGitLog();
+
+		if (!isShallow && Object.keys(committedMap).length > 0) {
+			writePostLastModifiedCache(committedMap);
+		}
+	} catch (err) {
+		console.warn("[git-utils] 无法读取文章 Git 最后修改时间，回退缓存:", err);
+	}
+
+	let merged: PostLastModifiedMap = { ...committedMap };
+
+	if (isShallow || Object.keys(committedMap).length === 0) {
+		const cached = readPostLastModifiedCache();
+		merged = { ...cached };
+		for (const [relPath, timestamp] of Object.entries(committedMap)) {
+			if (isLaterTimestamp(timestamp, merged[relPath])) {
+				merged[relPath] = timestamp;
+			}
+		}
+	}
+
+	// 开发或本地存在未提交修改时，优先反映工作区最新的编辑时间
+	const dirtyMap = getDirtyPostMtimes();
+	for (const [relPath, mtime] of Object.entries(dirtyMap)) {
+		if (isLaterTimestamp(mtime, merged[relPath])) {
+			merged[relPath] = mtime;
+		}
+	}
+
+	if (import.meta.env.PROD) {
+		cachedPostLastModifiedMap = merged;
+	}
+
+	return merged;
 }

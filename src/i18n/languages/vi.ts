@@ -35,6 +35,7 @@ export const vi: Translation = {
 
 	[Key.author]: "Tác giả",
 	[Key.publishedAt]: "Đăng vào lúc",
+	[Key.updatedAt]: "Cập nhật lúc",
 	[Key.license]: "Giấy phép bản quyền",
 	[Key.pinned]: "Đã ghim",
 };

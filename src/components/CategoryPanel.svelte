@@ -2,6 +2,7 @@
 import { onMount } from "svelte";
 import I18nKey from "../i18n/i18nKey";
 import { i18n } from "../i18n/translation";
+import { formatDateToYYYYMMDD } from "../utils/date-utils";
 import { getPostUrlBySlug } from "../utils/url-utils";
 
 interface Post {
@@ -11,6 +12,7 @@ interface Post {
 		tags: string[];
 		category?: string | null;
 		published: Date;
+		updated?: Date;
 		pinned?: boolean | number;
 	};
 }
@@ -21,13 +23,9 @@ let selectedCategory = "all";
 
 const uncategorizedName = i18n(I18nKey.uncategorized) || "Uncategorized";
 
-function formatDate(date: Date) {
+function formatDate(date?: Date) {
 	if (!date) return "";
-	const d = new Date(date);
-	const year = d.getFullYear();
-	const month = (d.getMonth() + 1).toString().padStart(2, "0");
-	const day = d.getDate().toString().padStart(2, "0");
-	return `${year}-${month}-${day}`;
+	return formatDateToYYYYMMDD(new Date(date));
 }
 
 // Group posts by category
@@ -172,12 +170,15 @@ function selectCat(cat: string) {
                         >
                             <div class="flex flex-row justify-start items-center h-full">
                                 <!-- date -->
-                                <div class="w-[20%] md:w-[12%] transition text-sm text-right text-50 shrink-0">
-                                    {formatDate(post.data.published)}
+                                <div
+                                    class="w-[24%] md:w-[19%] transition text-sm text-right text-50 shrink-0 whitespace-nowrap"
+                                    title={`${i18n(I18nKey.updatedAt)} ${formatDate(post.data.updated || post.data.published)}`}
+                                >
+                                    <span class="hidden md:inline">{i18n(I18nKey.updatedAt)} </span>{formatDate(post.data.updated || post.data.published)}
                                 </div>
 
                                 <!-- dot and line -->
-                                <div class="w-[12%] md:w-[8%] relative dash-line h-full flex items-center">
+                                <div class="w-[10%] md:w-[6%] relative dash-line h-full flex items-center">
                                     <div
                                         class="transition-all mx-auto w-1 h-1 rounded group-hover:h-5
                                         bg-[oklch(0.5_0.05_var(--hue))] group-hover:bg-[var(--primary)]
@@ -190,7 +191,7 @@ function selectCat(cat: string) {
 
                                 <!-- title -->
                                 <div
-                                    class="w-[68%] md:w-[62%] text-left font-bold group-hover:translate-x-1 transition-all group-hover:text-[var(--primary)]
+                                    class="w-[66%] md:w-[57%] text-left font-bold group-hover:translate-x-1 transition-all group-hover:text-[var(--primary)]
                                     text-75 pr-4 whitespace-nowrap overflow-ellipsis overflow-hidden flex items-center gap-2"
                                 >
                                     {#if post.data.pinned}

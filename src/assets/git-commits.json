@@ -1,7 +1,28 @@
 {
-	"2026-12-05": {
-		"count": 2,
+	"2026-12-14": {
+		"count": 1,
 		"messages": [
+			"update: 更新概率论笔记"
+		]
+	},
+	"2026-12-12": {
+		"count": 1,
+		"messages": [
+			"update: 更新概率论笔记"
+		]
+	},
+	"2026-12-07": {
+		"count": 3,
+		"messages": [
+			"update: 更新理论力学笔记",
+			"Merge remote-tracking branch 'refs/remotes/origin/main'",
+			"update: 更新刚体的笔记"
+		]
+	},
+	"2026-12-05": {
+		"count": 3,
+		"messages": [
+			"fix: 修复Wrangler",
 			"Merge branch 'main' of github.com:Siesta666/fuwari",
 			"feat: 在 Commit History 中添加文章总字数与文章数量统计"
 		]

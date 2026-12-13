@@ -27,7 +27,7 @@ const className = Astro.props.class;
 
 <div class:list={["flex flex-wrap text-neutral-500 dark:text-neutral-400 items-center gap-4 gap-x-4 gap-y-2", className]}>
     <!-- publish date -->
-    <div class="flex items-center">
+    <div class="flex items-center" title={`${i18n(I18nKey.publishedAt)} ${formatDateToYYYYMMDD(published)}`}>
         <div class="meta-icon"
         >
             <Icon name="material-symbols:calendar-today-outline-rounded" class="text-xl"></Icon>
@@ -36,13 +36,13 @@ const className = Astro.props.class;
     </div>
 
     <!-- update date -->
-    {!hideUpdateDate && updated && updated.getTime() !== published.getTime() && (
-        <div class="flex items-center">
+    {!hideUpdateDate && updated && (
+        <div class="flex items-center" title={`${i18n(I18nKey.updatedAt)} ${formatDateToYYYYMMDD(updated)}`}>
             <div class="meta-icon"
             >
                 <Icon name="material-symbols:edit-calendar-outline-rounded" class="text-xl"></Icon>
             </div>
-            <span class="text-50 text-sm font-medium">{formatDateToYYYYMMDD(updated)}</span>
+            <span class="text-50 text-sm font-medium">{i18n(I18nKey.updatedAt)} {formatDateToYYYYMMDD(updated)}</span>
         </div>
     )}
 

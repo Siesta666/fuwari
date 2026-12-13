@@ -1,9 +1,100 @@
 import { type CollectionEntry, getCollection, render } from "astro:content";
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
+import {
+	getPostsLastModifiedMap,
+	type PostLastModifiedMap,
+} from "@utils/git-utils";
 import { getCategoryUrl } from "@utils/url-utils.ts";
 
-// // Retrieve posts and sort them by publication date
+function findGitLastModified(
+	postId: string,
+	lastModMap: PostLastModifiedMap,
+): Date | undefined {
+	const normalizedId = postId.replace(/\\/g, "/");
+	const candidates = [
+		normalizedId,
+		`${normalizedId}.md`,
+		`${normalizedId}.mdx`,
+	];
+
+	for (const candidate of candidates) {
+		if (lastModMap[candidate]) {
+			const parsed = new Date(lastModMap[candidate]);
+			if (!Number.isNaN(parsed.getTime())) {
+				return parsed;
+			}
+		}
+	}
+
+	const lowerCandidates = new Set(candidates.map((c) => c.toLowerCase()));
+	for (const [key, value] of Object.entries(lastModMap)) {
+		if (lowerCandidates.has(key.toLowerCase())) {
+			const parsed = new Date(value);
+			if (!Number.isNaN(parsed.getTime())) {
+				return parsed;
+			}
+		}
+	}
+
+	return undefined;
+}
+
+function resolvePostUpdatedDate(
+	post: CollectionEntry<"posts">,
+	lastModMap: PostLastModifiedMap,
+): Date {
+	const gitDate = findGitLastModified(post.id, lastModMap);
+	const manualUpdated = post.data.updated
+		? new Date(post.data.updated)
+		: undefined;
+	const validManual =
+		manualUpdated && !Number.isNaN(manualUpdated.getTime())
+			? manualUpdated
+			: undefined;
+
+	if (gitDate && validManual) {
+		return validManual.getTime() > gitDate.getTime() ? validManual : gitDate;
+	}
+	if (gitDate) {
+		return gitDate;
+	}
+	if (validManual) {
+		return validManual;
+	}
+	return new Date(post.data.published);
+}
+
+function getPinnedPriority(pinned: boolean | number | undefined): number {
+	return typeof pinned === "number" ? pinned : pinned ? 1 : 0;
+}
+
+function compareByPinnedAndUpdatedDesc(
+	a: CollectionEntry<"posts">,
+	b: CollectionEntry<"posts">,
+): number {
+	const pinA = getPinnedPriority(a.data.pinned);
+	const pinB = getPinnedPriority(b.data.pinned);
+	if (pinA !== pinB) {
+		return pinB - pinA;
+	}
+
+	const updatedA = new Date(a.data.updated ?? a.data.published).getTime();
+	const updatedB = new Date(b.data.updated ?? b.data.published).getTime();
+	if (updatedA !== updatedB) {
+		return updatedB - updatedA;
+	}
+
+	const publishedA = new Date(a.data.published).getTime();
+	const publishedB = new Date(b.data.published).getTime();
+	if (publishedA !== publishedB) {
+		return publishedB - publishedA;
+	}
+
+	return a.slug.localeCompare(b.slug);
+}
+
+// Retrieve posts and sort them by publication date (used by Archive page)
 async function getRawSortedPosts() {
 	const allBlogPosts = await getCollection("posts", ({ data }) => {
 		return import.meta.env.PROD ? data.draft !== true : true;
@@ -17,8 +108,18 @@ async function getRawSortedPosts() {
 	return sorted;
 }
 
+// Retrieve posts with Git last-modified date, pinned first, then sorted by updated date descending
 export async function getSortedPosts() {
-	const sorted = await getRawSortedPosts();
+	const allBlogPosts = await getCollection("posts", ({ data }) => {
+		return import.meta.env.PROD ? data.draft !== true : true;
+	});
+	const lastModMap = getPostsLastModifiedMap();
+
+	for (const post of allBlogPosts) {
+		post.data.updated = resolvePostUpdatedDate(post, lastModMap);
+	}
+
+	const sorted = allBlogPosts.sort(compareByPinnedAndUpdatedDesc);
 
 	for (let i = 1; i < sorted.length; i++) {
 		sorted[i].data.nextSlug = sorted[i - 1].slug;
@@ -29,17 +130,6 @@ export async function getSortedPosts() {
 		sorted[i].data.prevTitle = sorted[i + 1].data.title;
 	}
 
-	sorted.sort((a, b) => {
-		const pinA = typeof a.data.pinned === "number" ? a.data.pinned : a.data.pinned ? 1 : 0;
-		const pinB = typeof b.data.pinned === "number" ? b.data.pinned : b.data.pinned ? 1 : 0;
-		if (pinA !== pinB) {
-			return pinB - pinA;
-		}
-		const dateA = new Date(a.data.published);
-		const dateB = new Date(b.data.published);
-		return dateA > dateB ? -1 : 1;
-	});
-
 	return sorted;
 }
 export type PostForList = {
@@ -48,6 +138,17 @@ export type PostForList = {
 };
 export async function getSortedPostsList(): Promise<PostForList[]> {
 	const sortedFullPosts = await getRawSortedPosts();
+
+	// delete post.body
+	const sortedPostsList = sortedFullPosts.map((post) => ({
+		slug: post.slug,
+		data: post.data,
+	}));
+
+	return sortedPostsList;
+}
+export async function getSortedPostsListByUpdated(): Promise<PostForList[]> {
+	const sortedFullPosts = await getSortedPosts();
 
 	// delete post.body
 	const sortedPostsList = sortedFullPosts.map((post) => ({

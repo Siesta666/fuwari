@@ -35,6 +35,7 @@ export const tr: Translation = {
 
 	[Key.author]: "Yazar",
 	[Key.publishedAt]: "Yayınlanma:",
+	[Key.updatedAt]: "Güncellenme:",
 	[Key.license]: "Lisans",
 	[Key.pinned]: "Sabitlendi",
 };
